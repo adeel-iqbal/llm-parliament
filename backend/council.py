@@ -19,8 +19,25 @@ async def stage1_collect_responses(messages_history: List[Dict[str, str]]) -> Li
     # Provide web search tools if Tavily is configured
     tools = [TAVILY_TOOL_DEFINITION] if TAVILY_API_KEY else None
 
+    # Add system prompt with current date and search instructions
+    messages = list(messages_history)
+    if tools:
+        from datetime import datetime
+        today = datetime.now().strftime("%B %d, %Y")
+        messages.insert(0, {
+            "role": "system",
+            "content": (
+                f"Today's date is {today}. "
+                "You have access to a web_search tool. You MUST use it to look up "
+                "current information, recent events, real-time data, or anything that "
+                "may have changed after your training cutoff. Include the current year "
+                "in your search queries for time-sensitive topics. "
+                "Keep your response concise and to the point — avoid unnecessary detail."
+            )
+        })
+
     # Query all models in parallel with full conversation history and optional tools
-    responses = await query_models_parallel_with_tools(COUNCIL_MODELS, messages_history, tools=tools)
+    responses = await query_models_parallel_with_tools(COUNCIL_MODELS, messages, tools=tools)
 
     # Format results
     stage1_results = []
