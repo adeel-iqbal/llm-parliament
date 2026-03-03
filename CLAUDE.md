@@ -13,17 +13,26 @@ LLM Parliament is a 3-stage deliberation system where multiple LLMs collaborativ
 **`config.py`**
 - Contains `COUNCIL_MODELS` (list of OpenRouter model identifiers)
 - Contains `CHAIRMAN_MODEL` (model that synthesizes final answer)
-- Uses environment variable `OPENROUTER_API_KEY` from `.env`
+- Uses environment variables `OPENROUTER_API_KEY` and optional `TAVILY_API_KEY` from `.env`
+- `MAX_TOOL_ITERATIONS = 3` caps the tool-calling loop per model
 - Backend runs on **port 8001** (NOT 8000 - user had another app on 8000)
 
 **`openrouter.py`**
-- `query_model()`: Single async model query
+- `query_model()`: Single async model query (used by Stage 2, Stage 3)
 - `query_models_parallel()`: Parallel queries using `asyncio.gather()`
-- Returns dict with 'content' and optional 'reasoning_details'
-- Graceful degradation: returns None on failure, continues with successful responses
+- `query_model_with_tools()`: Tool-calling loop — sends tools array, handles tool_calls responses, executes tools, loops up to MAX_TOOL_ITERATIONS
+- `query_models_parallel_with_tools()`: Parallel version with `copy.deepcopy(messages)` for isolation
+- Falls back to `query_model()` if a model doesn't support tool calling
+- Returns dict with 'content', optional 'reasoning_details', and 'search_queries' list
+
+**`tavily.py`**
+- `TAVILY_TOOL_DEFINITION`: OpenAI-compatible tool schema for `web_search`
+- `execute_tavily_search(query)`: Calls Tavily REST API, returns top 5 results
+- `format_search_results()`: Formats results into readable text for the model
+- Only active when `TAVILY_API_KEY` is set; otherwise system works without search
 
 **`council.py`** - The Core Logic
-- `stage1_collect_responses(messages_history)`: Parallel queries to all parliament models with full conversation history
+- `stage1_collect_responses(messages_history)`: Parallel queries to all parliament models with full conversation history and optional web search tools
 - `stage2_collect_rankings()`:
   - Anonymizes responses as "Response A, B, C, etc."
   - Creates `label_to_model` mapping for de-anonymization
@@ -81,6 +90,8 @@ LLM Parliament is a 3-stage deliberation system where multiple LLMs collaborativ
 
 **`components/Stage1.jsx`**
 - Pill-style tabs with provider color dots
+- Search badge (🔍) on tabs for models that used web search
+- Search query chips showing what each model searched for
 - Fade-in animation on tab content switch
 
 **`components/Stage2.jsx`**
@@ -118,6 +129,16 @@ LLM Parliament is a 3-stage deliberation system where multiple LLMs collaborativ
 - Backend converts to OpenAI multimodal content parts format
 - Images → `image_url` type, PDFs → text extraction, text files → inline text
 - Stored in conversation JSON for persistence
+
+### Web Search (Tool Use)
+- Uses OpenRouter's tool-calling pass-through (OpenAI-compatible format)
+- Only enabled in Stage 1 — Stage 2 ranking and Stage 3 synthesis have no tools
+- Each model independently decides whether to search (no forced search)
+- Tool-calling loop capped at `MAX_TOOL_ITERATIONS` (3) to prevent infinite loops
+- On final iteration, tools are stripped from payload to force a text response
+- Graceful fallback: if a model doesn't support tool calling, retries without tools
+- `search_queries` list tracked per model and displayed in frontend as chips
+- Entire feature is opt-in: without `TAVILY_API_KEY`, no tools are sent
 
 ### Stage 2 Prompt Format
 The Stage 2 prompt is very specific to ensure parseable output:

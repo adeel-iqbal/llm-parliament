@@ -17,6 +17,7 @@ When you submit a question, three stages run in sequence:
 ## Features
 
 - **Multi-Turn Conversations** — Follow-up questions carry full context, so the parliament remembers what was discussed
+- **Web Search** — Models can search the web for current information before answering, with search queries visible in the UI
 - **File Attachments** — Attach images, PDFs, text files, and CSVs to your questions
 - **Session Privacy** — Each browser gets an anonymous session; your conversations are isolated from other users
 - **Streaming Responses** — Watch each stage complete in real-time with a visual pipeline indicator
@@ -44,9 +45,10 @@ Create a `.env` file in the project root:
 
 ```
 OPENROUTER_API_KEY=sk-or-v1-your-key-here
+TAVILY_API_KEY=tvly-your-key-here  # Optional: enables web search for models
 ```
 
-Get your API key at [openrouter.ai](https://openrouter.ai/).
+Get your API keys at [openrouter.ai](https://openrouter.ai/) and [tavily.com](https://tavily.com/) (optional).
 
 ### 3. Run
 
