@@ -133,12 +133,18 @@ LLM Parliament is a 3-stage deliberation system where multiple LLMs collaborativ
 ### Web Search (Tool Use)
 - Uses OpenRouter's tool-calling pass-through (OpenAI-compatible format)
 - Only enabled in Stage 1 — Stage 2 ranking and Stage 3 synthesis have no tools
-- Each model independently decides whether to search (no forced search)
+- System prompt injects today's date (`datetime.now()`) so models search with correct temporal context
+- System prompt instructs models to MUST use search and keep responses concise
 - Tool-calling loop capped at `MAX_TOOL_ITERATIONS` (3) to prevent infinite loops
 - On final iteration, tools are stripped from payload to force a text response
 - Graceful fallback: if a model doesn't support tool calling, retries without tools
 - `search_queries` list tracked per model and displayed in frontend as chips
 - Entire feature is opt-in: without `TAVILY_API_KEY`, no tools are sent
+
+### Markdown Rendering
+- Uses `react-markdown` with `remark-gfm` plugin for GitHub Flavored Markdown
+- Supports tables, strikethrough, and other GFM features across all stages
+- Table styles defined in `index.css` under `.markdown-content`
 
 ### Stage 2 Prompt Format
 The Stage 2 prompt is very specific to ensure parseable output:
