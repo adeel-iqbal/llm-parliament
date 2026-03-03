@@ -1,33 +1,38 @@
-"""3-stage LLM Council orchestration."""
+"""3-stage LLM Parliament orchestration."""
 
 from typing import List, Dict, Any, Tuple
-from .openrouter import query_models_parallel, query_model
-from .config import COUNCIL_MODELS, CHAIRMAN_MODEL
+from .openrouter import query_models_parallel, query_models_parallel_with_tools, query_model
+from .config import COUNCIL_MODELS, CHAIRMAN_MODEL, TAVILY_API_KEY
+from .tavily import TAVILY_TOOL_DEFINITION
 
 
-async def stage1_collect_responses(user_query: str) -> List[Dict[str, Any]]:
+async def stage1_collect_responses(messages_history: List[Dict[str, str]]) -> List[Dict[str, Any]]:
     """
     Stage 1: Collect individual responses from all council models.
 
     Args:
-        user_query: The user's question
+        messages_history: Full conversation history in OpenRouter chat format
 
     Returns:
         List of dicts with 'model' and 'response' keys
     """
-    messages = [{"role": "user", "content": user_query}]
+    # Provide web search tools if Tavily is configured
+    tools = [TAVILY_TOOL_DEFINITION] if TAVILY_API_KEY else None
 
-    # Query all models in parallel
-    responses = await query_models_parallel(COUNCIL_MODELS, messages)
+    # Query all models in parallel with full conversation history and optional tools
+    responses = await query_models_parallel_with_tools(COUNCIL_MODELS, messages_history, tools=tools)
 
     # Format results
     stage1_results = []
     for model, response in responses.items():
         if response is not None:  # Only include successful responses
-            stage1_results.append({
+            result = {
                 "model": model,
                 "response": response.get('content', '')
-            })
+            }
+            if response.get('search_queries'):
+                result["search_queries"] = response['search_queries']
+            stage1_results.append(result)
 
     return stage1_results
 
@@ -40,7 +45,7 @@ async def stage2_collect_rankings(
     Stage 2: Each model ranks the anonymized responses.
 
     Args:
-        user_query: The original user query
+        user_query: The latest user query (for the ranking prompt)
         stage1_results: Results from Stage 1
 
     Returns:
@@ -113,7 +118,7 @@ Now provide your evaluation and ranking:"""
 
 
 async def stage3_synthesize_final(
-    user_query: str,
+    messages_history: List[Dict[str, str]],
     stage1_results: List[Dict[str, Any]],
     stage2_results: List[Dict[str, Any]]
 ) -> Dict[str, Any]:
@@ -121,13 +126,15 @@ async def stage3_synthesize_final(
     Stage 3: Chairman synthesizes final response.
 
     Args:
-        user_query: The original user query
+        messages_history: Full conversation history in OpenRouter chat format
         stage1_results: Individual model responses from Stage 1
         stage2_results: Rankings from Stage 2
 
     Returns:
         Dict with 'model' and 'response' keys
     """
+    user_query = messages_history[-1]["content"]
+
     # Build comprehensive context for chairman
     stage1_text = "\n\n".join([
         f"Model: {result['model']}\nResponse: {result['response']}"
@@ -139,9 +146,19 @@ async def stage3_synthesize_final(
         for result in stage2_results
     ])
 
+    # Include conversation context if multi-turn
+    context_section = ""
+    if len(messages_history) > 1:
+        context_section = "CONVERSATION HISTORY:\n"
+        for msg in messages_history[:-1]:
+            role_label = "User" if msg["role"] == "user" else "Council"
+            content = msg["content"] if isinstance(msg["content"], str) else msg["content"][0]["text"] if isinstance(msg["content"], list) else str(msg["content"])
+            context_section += f"{role_label}: {content}\n\n"
+        context_section += "---\n\n"
+
     chairman_prompt = f"""You are the Chairman of an LLM Council. Multiple AI models have provided responses to a user's question, and then ranked each other's responses.
 
-Original Question: {user_query}
+{context_section}Current Question: {user_query}
 
 STAGE 1 - Individual Responses:
 {stage1_text}
@@ -293,18 +310,20 @@ Title:"""
     return title
 
 
-async def run_full_council(user_query: str) -> Tuple[List, List, Dict, Dict]:
+async def run_full_council(messages_history: List[Dict[str, str]]) -> Tuple[List, List, Dict, Dict]:
     """
     Run the complete 3-stage council process.
 
     Args:
-        user_query: The user's question
+        messages_history: Full conversation history in OpenRouter chat format
 
     Returns:
         Tuple of (stage1_results, stage2_results, stage3_result, metadata)
     """
+    user_query = messages_history[-1]["content"]
+
     # Stage 1: Collect individual responses
-    stage1_results = await stage1_collect_responses(user_query)
+    stage1_results = await stage1_collect_responses(messages_history)
 
     # If no models responded successfully, return error
     if not stage1_results:
@@ -313,15 +332,15 @@ async def run_full_council(user_query: str) -> Tuple[List, List, Dict, Dict]:
             "response": "All models failed to respond. Please try again."
         }, {}
 
-    # Stage 2: Collect rankings
+    # Stage 2: Collect rankings (uses only latest query, not full history)
     stage2_results, label_to_model = await stage2_collect_rankings(user_query, stage1_results)
 
     # Calculate aggregate rankings
     aggregate_rankings = calculate_aggregate_rankings(stage2_results, label_to_model)
 
-    # Stage 3: Synthesize final answer
+    # Stage 3: Synthesize final answer (uses full history for context)
     stage3_result = await stage3_synthesize_final(
-        user_query,
+        messages_history,
         stage1_results,
         stage2_results
     )
