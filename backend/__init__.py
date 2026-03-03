@@ -1,1 +1,1 @@
-"""LLM Council backend package."""
+"""LLM Parliament backend package."""

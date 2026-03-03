@@ -1,7 +1,7 @@
 [project]
-name = "llm-council"
-version = "0.1.0"
-description = "Your LLM Council"
+name = "llm-parliament"
+version = "1.0.0"
+description = "LLM Parliament — Multiple AI models debate, vote, and deliver the best answer"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -10,4 +10,5 @@ dependencies = [
     "python-dotenv>=1.0.0",
     "httpx>=0.27.0",
     "pydantic>=2.9.0",
+    "pypdf>=4.0.0",
 ]

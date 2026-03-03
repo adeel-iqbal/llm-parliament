@@ -18,12 +18,13 @@ def get_conversation_path(conversation_id: str) -> str:
     return os.path.join(DATA_DIR, f"{conversation_id}.json")
 
 
-def create_conversation(conversation_id: str) -> Dict[str, Any]:
+def create_conversation(conversation_id: str, session_id: str = None) -> Dict[str, Any]:
     """
     Create a new conversation.
 
     Args:
         conversation_id: Unique identifier for the conversation
+        session_id: Session identifier for the creator
 
     Returns:
         New conversation dict
@@ -32,6 +33,7 @@ def create_conversation(conversation_id: str) -> Dict[str, Any]:
 
     conversation = {
         "id": conversation_id,
+        "session_id": session_id,
         "created_at": datetime.utcnow().isoformat(),
         "title": "New Conversation",
         "messages": []
@@ -78,9 +80,12 @@ def save_conversation(conversation: Dict[str, Any]):
         json.dump(conversation, f, indent=2)
 
 
-def list_conversations() -> List[Dict[str, Any]]:
+def list_conversations(session_id: str = None) -> List[Dict[str, Any]]:
     """
     List all conversations (metadata only).
+
+    Args:
+        session_id: If provided, only return conversations belonging to this session
 
     Returns:
         List of conversation metadata dicts
@@ -93,7 +98,8 @@ def list_conversations() -> List[Dict[str, Any]]:
             path = os.path.join(DATA_DIR, filename)
             with open(path, 'r') as f:
                 data = json.load(f)
-                # Return metadata only
+                if session_id and data.get("session_id") != session_id:
+                    continue
                 conversations.append({
                     "id": data["id"],
                     "created_at": data["created_at"],
@@ -107,23 +113,31 @@ def list_conversations() -> List[Dict[str, Any]]:
     return conversations
 
 
-def add_user_message(conversation_id: str, content: str):
+def add_user_message(conversation_id: str, content: str, attachments=None):
     """
     Add a user message to a conversation.
 
     Args:
         conversation_id: Conversation identifier
         content: User message content
+        attachments: Optional list of file attachment dicts
     """
     conversation = get_conversation(conversation_id)
     if conversation is None:
         raise ValueError(f"Conversation {conversation_id} not found")
 
-    conversation["messages"].append({
-        "role": "user",
-        "content": content
-    })
+    message = {"role": "user", "content": content}
+    if attachments:
+        message["attachments"] = [
+            {
+                "filename": att.filename if hasattr(att, 'filename') else att["filename"],
+                "mime_type": att.mime_type if hasattr(att, 'mime_type') else att["mime_type"],
+                "data": att.data if hasattr(att, 'data') else att["data"],
+            }
+            for att in attachments
+        ]
 
+    conversation["messages"].append(message)
     save_conversation(conversation)
 
 
@@ -154,6 +168,23 @@ def add_assistant_message(
     })
 
     save_conversation(conversation)
+
+
+def delete_conversation(conversation_id: str) -> bool:
+    """
+    Delete a conversation from storage.
+
+    Args:
+        conversation_id: Unique identifier for the conversation
+
+    Returns:
+        True if deleted, False if not found
+    """
+    path = get_conversation_path(conversation_id)
+    if os.path.exists(path):
+        os.remove(path)
+        return True
+    return False
 
 
 def update_conversation_title(conversation_id: str, title: str):

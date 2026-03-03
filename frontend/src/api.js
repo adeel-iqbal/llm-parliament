@@ -1,15 +1,26 @@
 /**
- * API client for the LLM Council backend.
+ * API client for the LLM Parliament backend.
  */
 
 const API_BASE = 'http://localhost:8001';
+
+function getSessionId() {
+  let sessionId = localStorage.getItem('llm_council_session_id');
+  if (!sessionId) {
+    sessionId = crypto.randomUUID();
+    localStorage.setItem('llm_council_session_id', sessionId);
+  }
+  return sessionId;
+}
 
 export const api = {
   /**
    * List all conversations.
    */
   async listConversations() {
-    const response = await fetch(`${API_BASE}/api/conversations`);
+    const response = await fetch(`${API_BASE}/api/conversations`, {
+      headers: { 'X-Session-ID': getSessionId() },
+    });
     if (!response.ok) {
       throw new Error('Failed to list conversations');
     }
@@ -24,6 +35,7 @@ export const api = {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'X-Session-ID': getSessionId(),
       },
       body: JSON.stringify({}),
     });
@@ -34,11 +46,31 @@ export const api = {
   },
 
   /**
+   * Delete a conversation.
+   */
+  async deleteConversation(conversationId) {
+    const response = await fetch(
+      `${API_BASE}/api/conversations/${conversationId}`,
+      {
+        method: 'DELETE',
+        headers: { 'X-Session-ID': getSessionId() },
+      }
+    );
+    if (!response.ok) {
+      throw new Error('Failed to delete conversation');
+    }
+    return response.json();
+  },
+
+  /**
    * Get a specific conversation.
    */
   async getConversation(conversationId) {
     const response = await fetch(
-      `${API_BASE}/api/conversations/${conversationId}`
+      `${API_BASE}/api/conversations/${conversationId}`,
+      {
+        headers: { 'X-Session-ID': getSessionId() },
+      }
     );
     if (!response.ok) {
       throw new Error('Failed to get conversation');
@@ -56,6 +88,7 @@ export const api = {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'X-Session-ID': getSessionId(),
         },
         body: JSON.stringify({ content }),
       }
@@ -68,20 +101,25 @@ export const api = {
 
   /**
    * Send a message and receive streaming updates.
-   * @param {string} conversationId - The conversation ID
-   * @param {string} content - The message content
-   * @param {function} onEvent - Callback function for each event: (eventType, data) => void
-   * @returns {Promise<void>}
    */
-  async sendMessageStream(conversationId, content, onEvent) {
+  async sendMessageStream(conversationId, content, attachments, onEvent) {
+    const payload = { content };
+    if (attachments && attachments.length > 0) {
+      payload.attachments = attachments.map(att => ({
+        filename: att.filename,
+        mime_type: att.mime_type,
+        data: att.data,
+      }));
+    }
     const response = await fetch(
       `${API_BASE}/api/conversations/${conversationId}/message/stream`,
       {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'X-Session-ID': getSessionId(),
         },
-        body: JSON.stringify({ content }),
+        body: JSON.stringify(payload),
       }
     );
 

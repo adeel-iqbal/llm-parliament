@@ -6,12 +6,18 @@ export default function Stage3({ finalResponse }) {
     return null;
   }
 
+  const shortName = finalResponse.model.split('/')[1] || finalResponse.model;
+
   return (
-    <div className="stage stage3">
-      <h3 className="stage-title">Stage 3: Final Council Answer</h3>
+    <div className="stage stage3 fade-in">
+      <h3 className="stage-title">
+        <span className="stage-icon">✅</span>
+        Chairman's Response
+      </h3>
       <div className="final-response">
         <div className="chairman-label">
-          Chairman: {finalResponse.model.split('/')[1] || finalResponse.model}
+          <span className="chairman-badge">Chairman</span>
+          {shortName}
         </div>
         <div className="final-text markdown-content">
           <ReactMarkdown>{finalResponse.response}</ReactMarkdown>

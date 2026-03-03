@@ -1,0 +1,59 @@
+:root {
+  /* Colors - Dark theme */
+  --bg-primary: #0d0d12;
+  --bg-secondary: #13131a;
+  --bg-tertiary: #1a1a24;
+  --bg-elevated: #20202c;
+  --bg-hover: #282838;
+  --bg-input: #16161e;
+
+  --border-primary: #252535;
+  --border-subtle: #1e1e2e;
+  --border-accent: rgba(108, 124, 255, 0.3);
+
+  --text-primary: #e4e4ec;
+  --text-secondary: #9898a8;
+  --text-tertiary: #606070;
+  --text-muted: #484858;
+
+  --accent-primary: #6c7cff;
+  --accent-primary-hover: #8490ff;
+  --accent-primary-subtle: rgba(108, 124, 255, 0.08);
+  --accent-primary-muted: rgba(108, 124, 255, 0.15);
+
+  --accent-green: #4ade80;
+  --accent-green-subtle: rgba(74, 222, 128, 0.06);
+  --accent-green-border: rgba(74, 222, 128, 0.15);
+  --accent-green-muted: rgba(74, 222, 128, 0.2);
+
+  --accent-amber: #fbbf24;
+  --accent-amber-subtle: rgba(251, 191, 36, 0.06);
+
+  --accent-red: #ef4444;
+  --accent-red-subtle: rgba(239, 68, 68, 0.1);
+
+  --user-bubble: rgba(108, 124, 255, 0.08);
+  --user-bubble-border: rgba(108, 124, 255, 0.15);
+
+  /* Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'SF Mono', 'Fira Code', 'JetBrains Mono', 'Cascadia Code', monospace;
+
+  /* Spacing / Radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-full: 999px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
+  --shadow-glow: 0 0 20px rgba(108, 124, 255, 0.08);
+
+  /* Transitions */
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.25s ease;
+  --transition-slow: 0.4s ease;
+}
